@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triaging a Shared Support Inbox With an AI Agent: A Field Guide</title>
+<meta name="description" content="A practical walkthrough of planning, building and testing an AI agent that sorts, tags and drafts replies for a small team's shared support inbox.">
+<link rel="canonical" href="https://davidbanglore171-ux.github.io/">
+<style>
+body{font-family:Georgia,serif;max-width:720px;margin:40px auto;padding:0 18px;line-height:1.7;color:#222;background:#fdfdfb}
+h1{font-size:2rem;line-height:1.25}h2{margin-top:2.2rem;font-size:1.35rem}
+a{color:#0b57d0}code{background:#eee;padding:1px 4px;border-radius:3px}
+.meta{color:#666;font-size:.9rem}footer{margin-top:3rem;border-top:1px solid #ddd;padding-top:1rem;font-size:.9rem;color:#555}
+</style>
+</head>
+<body>
+<article>
+<h1>Triaging a Shared Support Inbox With an AI Agent: A Field Guide</h1>
+<p class="meta">By David Richard · 1 December 2026 · 8 min read</p>
+
+<p>Most small teams run support out of one shared inbox. It starts fine. Then the product grows, three people answer the same email twice, refund requests sit for four days, and nobody can say how many bugs came in last week. I spent the last month helping a five-person SaaS team fix exactly this, and the fix was not hiring. It was a small AI agent that reads every incoming email, decides what it is, and gets it to the right person with a draft reply attached.</p>
+
+<p>This guide is the plan we followed, written so you can copy it for your own team.</p>
+
+<h2>Start by writing down what "triage" means for you</h2>
+<p>Before touching any tool, we listed every type of email the inbox received over two weeks. It came to seven buckets: billing questions, refund requests, bug reports, feature requests, login problems, partnership pitches and spam. Each bucket got an owner and a target response time. Refunds went to the founder within 24 hours. Bugs went to the on-call engineer within 4 hours. Partnership pitches went to a weekly review.</p>
+<p>That list became the agent's rulebook. If you skip this step, the agent will be confidently wrong in ways that are hard to spot, because nobody agreed on the right answer in the first place.</p>
+
+<h2>Choosing how to build the agent</h2>
+<p>We had no spare engineering time, so writing a custom service on top of an LLM API was off the table. We needed something where we could describe the workflow in plain language, connect Gmail and Slack, and get a working agent the same week. We used an <a href="https://emergent.sh/ai-agent-builder">AI Agent Builder</a> that turns a written description into a running agent with its own backend, so the founder could change the rules later without filing a ticket.</p>
+<p>The description we gave it was roughly: "Read each new email in the support inbox. Classify it into one of these seven categories. Pull out the customer's plan, account email and any order or invoice number. Post a summary to the matching Slack channel and tag the owner. Draft a reply using our help docs, but never send it automatically."</p>
+<p>That last sentence mattered more than anything else. An agent that drafts is a helper. An agent that sends is a liability until you trust it.</p>
+
+<h2>Feeding it the right context</h2>
+<p>A classifier is only as good as the examples behind it. We gave the agent three things:</p>
+<ul>
+<li><strong>Twenty real emails per category</strong>, with names and card details removed.</li>
+<li><strong>The help centre articles</strong>, so draft replies quote real policy instead of inventing one.</li>
+<li><strong>A short tone guide</strong>: plain sentences, no exclamation marks, always name the next step and when it will happen.</li>
+</ul>
+<p>We also told it what to do when unsure: tag the email "needs human" and stop. In the first week about 11% of emails landed there, mostly messages that mixed two problems in one, like a login issue that turned into a refund request.</p>
+
+<h2>Testing before it touches real customers</h2>
+<p>We ran the agent in shadow mode for five days. It processed every email but only wrote its decisions to a spreadsheet. Each evening one person compared its category and draft against what the team actually did.</p>
+<p>Three problems showed up. It treated every message containing "charged" as a refund request, even when the customer only wanted an invoice copy. It missed bug reports written as questions ("Is the export button supposed to do nothing?"). And its drafts were too long. We fixed all three by adding examples and one rule: "Replies must be under 90 words unless the customer asked several questions."</p>
+<p>By day five it matched the team's own category on 94 of 100 emails. That was good enough to switch on Slack routing.</p>
+
+<h2>What changed after a month</h2>
+<ul>
+<li>Median first response time on bug reports dropped from 9 hours to under 2.</li>
+<li>No email was answered twice, because each one now had a single owner in Slack.</li>
+<li>The founder spent about 40 minutes a week on refunds instead of hunting for them.</li>
+<li>For the first time, the team had a weekly count of bugs versus feature requests, which changed what they built next.</li>
+</ul>
+
+<h2>Mistakes worth avoiding</h2>
+<p><strong>Do not let it send replies on day one.</strong> Even at 94% accuracy, six wrong replies out of a hundred is six annoyed customers. Keep a human approving drafts until you have a few weeks of clean results.</p>
+<p><strong>Do not skip the "needs human" bucket.</strong> An agent that is forced to choose will choose badly on edge cases.</p>
+<p><strong>Review the rulebook monthly.</strong> New product features create new kinds of emails. Ours started receiving API questions in week three and needed an eighth category.</p>
+
+<h2>Further reading</h2>
+<p>If you are planning something similar, these write-ups cover neighbouring problems:</p>
+<ul>
+<li><a href="https://nocodebuildernotes.wordpress.com/2026/11/19/handing-weekly-order-follow-ups-to-an-ai-agent/">Handing weekly order follow-ups to an AI agent</a></li>
+<li><a href="https://ainewsandupdateshub.blogspot.com/2026/10/how-to-build-your-first-ai-agent.html">How to build your first AI agent</a></li>
+<li><a href="https://sites.google.com/view/how-to-build-an-ai-agent">A short guide to building an AI agent</a></li>
+</ul>
+</article>
+<footer>Notes from David Richard on building practical AI tools for small teams.</footer>
+</body>
+</html>
